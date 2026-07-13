@@ -16,7 +16,7 @@ $tokens = $null
 Assert-True ($null -eq $parseErrors -or $parseErrors.Count -eq 0) 'PowerShell parser errors found'
 
 $source = Get-Content -LiteralPath $scriptPath -Raw
-foreach ($required in @('$Diagnose', '$Repair', '$RepairTarget', '$Rollback', '$SelfTest', 'Start-Transaction', 'Restore-Transaction', 'Assert-CodexPath')) {
+foreach ($required in @('$Diagnose', '$Repair', '$RepairTarget', '$Rollback', '$SelfTest', 'Start-Transaction', 'Restore-Transaction', 'Assert-CodexPath', 'Get-InstructionBudget', 'stateTrimmerTaskPresent')) {
     Assert-True ($source.Contains($required)) "Missing safe-suite contract: $required"
 }
 Assert-True (-not $source.Contains('Remove-Item -Path $clawWikiDocs -Recurse')) 'Legacy destructive deletion remains'

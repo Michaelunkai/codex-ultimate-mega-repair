@@ -60,6 +60,19 @@ function Test-JsonFile {
     catch { return [pscustomobject]@{ exists = $true; valid = $false; error = $_.Exception.Message } }
 }
 
+function Get-InstructionBudget {
+    $excluded = @('cache', '.tmp', 'workspace', 'sessions', 'archived_sessions', 'backups', 'tools', 'logs', 'state', 'visualizations', 'work', 'repair-backups')
+    $bytes = 0L
+    if (Test-Path -LiteralPath $codexHome -PathType Container) {
+        Get-ChildItem -LiteralPath $codexHome -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+            $file = $_; $skip = $false
+            foreach ($dir in $excluded) { if ($file.FullName -match ('\\' + [regex]::Escape($dir) + '\\')) { $skip = $true; break } }
+            if (-not $skip -and $file.Extension -in @('.md', '.json', '.toml')) { $bytes += $file.Length }
+        }
+    }
+    return [pscustomobject]@{ bytes = $bytes; limitBytes = 1048576; overLimit = ($bytes -gt 1048576); headroomBytes = (1048576 - $bytes) }
+}
+
 function Get-Diagnosis {
     $hooksPath = Join-Path $codexHome 'hooks.json'
     $configPath = Join-Path $codexHome 'config.toml'
@@ -80,6 +93,8 @@ function Get-Diagnosis {
         timestamp = (Get-Date).ToString('o'); codexHome = $codexHome; codexHomeExists = (Test-Path -LiteralPath $codexHome)
         runtimeHash = $runtimeHash; hooks = $hooks; hookRuntimeMatches = $hookHashMatches; configHooksEnabled = $configHookEnabled
         files = @((Get-FileProbe $configPath 20480), (Get-FileProbe $hooksPath 20480), (Get-FileProbe $statePath 10240))
+        instructionBudget = Get-InstructionBudget
+        stateTrimmerTaskPresent = [bool](Get-ScheduledTask -TaskName 'CodexStateTrimmer' -ErrorAction SilentlyContinue)
         repairTargets = $validTargets; safety = 'Default mode is read-only. Repair requires -Repair and explicit -RepairTarget.'
     }
 }
